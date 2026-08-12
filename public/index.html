@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FastBox Delivery System - Logistics Visualizer & Dashboard</title>
+  <meta name="description" content="Interactive logistics delivery simulator, package assignment engine, and agent efficiency visualizer for FastBox Delivery System.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo">📦</div>
+      <div>
+        <h1>FastBox Logistics</h1>
+        <span>Delivery Simulator</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <!-- Scenario Selector -->
+      <div class="scenario-control">
+        <label for="scenarioSelect">Scenario:</label>
+        <select id="scenarioSelect"></select>
+      </div>
+
+      <!-- Upload Custom JSON -->
+      <label class="btn btn-upload">
+        📁 Upload JSON
+        <input type="file" id="fileInput" accept=".json">
+      </label>
+
+      <!-- Manual Scenario Builder -->
+      <button class="btn btn-green" id="btnBuildScenario">🛠️ Build Scenario</button>
+
+      <!-- Edit Scenario -->
+      <button class="btn" id="btnEditScenario">✏️ Edit JSON</button>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Container -->
+  <main class="app-container">
+    
+    <!-- Left Panel: 2D Canvas Map & Playback -->
+    <section class="main-viewport">
+      <div class="canvas-card">
+        <canvas id="deliveryMap"></canvas>
+
+        <!-- Canvas Controls Bar -->
+        <div class="map-controls-bar">
+          <div class="control-group">
+            <button class="btn btn-primary" id="btnRun">🚀 Run Simulation</button>
+            <button class="btn btn-green" id="btnPlay" style="display: none;">▶ Resume</button>
+            <button class="btn" id="btnPause" style="display: none;">⏸ Pause</button>
+            <button class="btn" id="btnReset">🔄 Reset</button>
+          </div>
+
+          <div class="control-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkDelays" checked>
+              Random Delays (1-5s)
+            </label>
+
+            <select id="speedSelect">
+              <option value="0.5">Speed: 0.5x</option>
+              <option value="1" selected>Speed: 1.0x</option>
+              <option value="2">Speed: 2.0x</option>
+              <option value="4">Speed: 4.0x</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Panel: Analytics & Leaderboard -->
+    <aside class="sidebar">
+      
+      <!-- Top Performer Banner -->
+      <div class="best-agent-card" id="bestAgentBanner" style="display: none;">
+        <div class="best-agent-icon">👑</div>
+        <div class="best-agent-info">
+          <h4>Top Performer</h4>
+          <div class="best-agent-name" id="bannerAgentName">A1</div>
+          <div class="best-agent-details" id="bannerAgentDetails">5 Packages | 12.4 Distance</div>
+        </div>
+      </div>
+
+      <!-- Metrics Summary Grid -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <span class="metric-title">Packages</span>
+          <span class="metric-value cyan" id="metricPackages">0</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Total Distance</span>
+          <span class="metric-value purple" id="metricDistance">0.00</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Avg Efficiency</span>
+          <span class="metric-value green" id="metricEfficiency">0.00</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Best Agent</span>
+          <span class="metric-value amber" id="metricBestAgent">-</span>
+        </div>
+      </div>
+
+      <!-- Agent Leaderboard Table -->
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Agent Performance</h3>
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="btn" id="btnExportJSON" title="Export report.json">📄 JSON</button>
+            <button class="btn btn-purple" id="btnExportCSV" title="Export top_performer.csv">📊 CSV</button>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table id="agentTable">
+            <thead>
+              <tr>
+                <th>Agent</th>
+                <th>Delivered</th>
+                <th>Distance</th>
+                <th>Efficiency</th>
+                <th>Delay</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Dynamic Rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Modal JSON Editor -->
+  <div class="modal-overlay" id="modalEditor" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Edit Scenario Data</h3>
+        <button class="btn" id="btnCloseModal">✕</button>
+      </div>
+      <textarea id="jsonEditorArea" class="json-editor" spellcheck="false"></textarea>
+      <div class="modal-footer">
+        <button class="btn" id="btnCancelModal" onclick="document.getElementById('modalEditor').style.display='none'">Cancel</button>
+        <button class="btn btn-primary" id="btnSaveEditor">Save & Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Scenario Builder -->
+  <div class="modal-overlay" id="modalBuilder" style="display: none;">
+    <div class="modal-content modal-wide">
+      <div class="modal-header">
+        <h3>🛠️ Build Your Own Scenario</h3>
+        <button class="btn" id="btnCloseBuilder">✕</button>
+      </div>
+
+      <!-- Quick count generator -->
+      <div class="builder-quick">
+        <div class="quick-field">
+          <label for="countWarehouses">Warehouses</label>
+          <input type="number" id="countWarehouses" min="1" max="50" value="2">
+        </div>
+        <div class="quick-field">
+          <label for="countAgents">Agents</label>
+          <input type="number" id="countAgents" min="1" max="50" value="3">
+        </div>
+        <div class="quick-field">
+          <label for="countPackages">Packages</label>
+          <input type="number" id="countPackages" min="1" max="200" value="5">
+        </div>
+        <button class="btn btn-primary" id="btnGenerateRows">Generate Rows</button>
+        <button class="btn" id="btnLoadCurrent" title="Copy the currently loaded scenario into the builder">⤵ Load Current</button>
+        <button class="btn" id="btnClearBuilder">🗑 Clear All</button>
+      </div>
+
+      <p class="builder-hint">
+        Type coordinates directly, or hit <strong>📍</strong> on any row and click the spot on the map.
+        Grid origin (0, 0) is bottom-left. Live preview updates as you type.
+      </p>
+
+      <div class="builder-grid">
+        <!-- Warehouses -->
+        <div class="builder-section">
+          <div class="builder-section-head">
+            <h4>🏭 Warehouses</h4>
+            <button class="btn btn-small" id="btnAddWarehouse">+ Add</button>
+          </div>
+          <div class="builder-col-labels"><span>ID</span><span>X</span><span>Y</span><span></span></div>
+          <div class="builder-list" id="listWarehouses"></div>
+        </div>
+
+        <!-- Agents -->
+        <div class="builder-section">
+          <div class="builder-section-head">
+            <h4>🚚 Delivery Agents</h4>
+            <button class="btn btn-small" id="btnAddAgent">+ Add</button>
+          </div>
+          <div class="builder-col-labels"><span>ID</span><span>X</span><span>Y</span><span></span></div>
+          <div class="builder-list" id="listAgents"></div>
+        </div>
+
+        <!-- Packages -->
+        <div class="builder-section builder-section-wide">
+          <div class="builder-section-head">
+            <h4>📦 Packages</h4>
+            <button class="btn btn-small" id="btnAddPackage">+ Add</button>
+          </div>
+          <div class="builder-col-labels pkg-labels">
+            <span>ID</span><span>Pickup Warehouse</span><span>Dest X</span><span>Dest Y</span><span></span>
+          </div>
+          <div class="builder-list" id="listPackages"></div>
+        </div>
+      </div>
+
+      <div class="builder-error" id="builderError" style="display: none;"></div>
+
+      <div class="modal-footer">
+        <button class="btn" id="btnCancelBuilder">Cancel</button>
+        <button class="btn btn-green" id="btnApplyBuilder">▶ Run This Scenario</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Map picking hint bar -->
+  <div class="pick-hint" id="pickHint" style="display: none;">
+    <span id="pickHintText">Click on the map to place the marker</span>
+    <button class="btn btn-small" id="btnCancelPick">Cancel (Esc)</button>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/scenarios.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/mapRenderer.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/builder.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
